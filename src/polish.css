@@ -168,3 +168,5 @@ form:has(.styling) aside>*{flex:none}
 .speechStudio .speechTimes button{font-size:12px;padding:6px;white-space:normal}
 @media(max-width:1000px){.speechStudio{grid-template-columns:1fr}.speechStudio aside{grid-row:1}}
 @media(max-width:1050px){header .modelPill{display:none}header nav button{padding-inline:6px}}
+
+header .logo { padding: 0; background: transparent; object-fit: contain; }

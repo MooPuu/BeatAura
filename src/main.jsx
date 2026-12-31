@@ -1,3 +1,4 @@
+import beatAuraMark from "./assets/beataura-mark.svg";
 import {performanceProfile,laptopDraft} from "./Performance";
 import {Speech} from "./Speech";
 import speechCatalog from "./speech.json";
@@ -1712,7 +1713,7 @@ function App() {
     <>
       <header>
         <strong>
-          <AudioLines className="logo" />
+          <img className="logo" src={beatAuraMark} alt="" />
           BeatAura
         </strong>
         <nav>
