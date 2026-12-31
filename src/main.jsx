@@ -98,6 +98,18 @@ const variants = [
   stable("medium"),
   stable("open"),
 ];
+const customWeights = (() => {
+  try {
+    const stored=JSON.parse(localStorage.getItem("customWeights")||"{}")
+    for(const [name,entry] of Object.entries(stored)){
+      if(!catalog[name] && entry && typeof entry.path==="string" && typeof entry.category==="string" &&
+         Number.isSafeInteger(entry.size) && entry.size>0 && Number.isInteger(entry.model) && Number.isInteger(entry.slot)){
+        catalog[name]={...entry,custom:true}
+      }
+    }
+  } catch {}
+  return Object.fromEntries(Object.entries(catalog).filter(([,entry])=>entry.custom))
+})()
 const names = Object.keys(catalog);
 const instrumentalLyrics =
   "[Intro]\n\n[Verse]\n\n[Chorus]\n\n[Bridge]\n\n[Outro]";
@@ -407,6 +419,7 @@ function persist(key, value, fix) {
   return [v, set];
 }
 function compatible(i, j, a) {
+  if(catalog[a]?.custom)return catalog[a].model===i && catalog[a].slot===j
   const b = defaults(i).files[j];
   if (i >= 3)
     return (
@@ -692,7 +705,7 @@ function App() {
     let updates = new api.Channel();
     updates.onmessage = handleUpdate;
     return call("run", {
-      data: { ...data, threads:performanceMode.threads, folders, action, library: null, known: indexed.current },
+      data: { ...data, customWeights, threads:performanceMode.threads, folders, action, library: null, known: indexed.current },
       updates,
     });
   };
@@ -2479,6 +2492,23 @@ function App() {
                       {sys.files[n]?<small>✓ Installed</small>:transferring&&downloading.includes(n)?cancelTransfer:
                         <button type="button" disabled={!!busy||moving} onClick={()=>perform("download",{files:[n]})}><Download/>Download</button>}
                     </div>
+                    <button type="button" disabled={!!busy||moving} onClick={async()=>{
+                      try {
+                        const picked=await call("choose_model_weight")
+                        if(!picked)return
+                        if(catalog[picked.name]&&!catalog[picked.name].custom)throw Error("This filename belongs to the catalog. Scan its folder to use it.")
+                        const entry={...picked,category:catalog[n].category,model:i,slot:j,custom:true}
+                        customWeights[picked.name]=entry
+                        catalog[picked.name]=entry
+                        if(!names.includes(picked.name))names.push(picked.name)
+                        localStorage.setItem("customWeights",JSON.stringify(customWeights))
+                        const files=x.files.map((value,k)=>k===j?picked.name:value)
+                        remember({...weights,[i]:files})
+                        info(prev=>({...prev,files:{...prev.files,[picked.name]:picked.path}}))
+                        edit(profile(i,files))
+                        say("Added local weight. The engine will check compatibility when loaded.")
+                      }catch(error){fail(error)}
+                    }}><FolderOpen/>Use compatible file</button>
                     <small>
                       {catalog[n].category}
                     </small>

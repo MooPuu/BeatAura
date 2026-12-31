@@ -14,8 +14,25 @@ fn runtime(root: &Path, engine: &str, requested: &str) -> PathBuf {
     root.join("speech")
         .join(format!("{}-{}", engine, device(engine, requested)))
 }
+fn compatible(path: &Path, engine: &str) -> bool {
+    if !path.is_dir() { return false; }
+    match engine {
+        "whisper" => path.join("model.bin").is_file() && path.join("config.json").is_file() && path.join("tokenizer.json").is_file(),
+        "piper" => fs::read_dir(path).ok().is_some_and(|rows| rows.flatten().any(|item| {
+            let p=item.path();
+            p.extension().is_some_and(|e|e=="onnx") && PathBuf::from(format!("{}.json",p.display())).is_file()
+        })),
+        "qasr" | "qtts" | "cohere" => {
+            let config=fs::read_to_string(path.join("config.json")).ok().and_then(|s|serde_json::from_str::<Value>(&s).ok());
+            let expected=match engine { "qasr"=>"qwen3_asr","qtts"=>"qwen3_tts",_=>"cohere_asr_v2" };
+            config.as_ref().and_then(|v|v["model_type"].as_str())==Some(expected)
+                && (path.join("model.safetensors").is_file() || path.join("model.safetensors.index.json").is_file())
+        },
+        _ => false,
+    }
+}
 #[tauri::command]
-pub fn speech_status(app: tauri::AppHandle, device: String) -> Value {
+pub fn speech_status(app: tauri::AppHandle, device: String, external: Option<String>, selected: Option<String>) -> Value {
     let base = root(&app);
     let dir = base.join("models/speech");
     let engine = engine_dir(&base);
@@ -30,6 +47,13 @@ pub fn speech_status(app: tauri::AppHandle, device: String) -> Value {
         });
         let env = runtime(&engine, m["engine"].as_str().unwrap(), &device);
         found[id] = json!({"weights":weights,"ready":weights&&env.join("speech-ready").is_file()&&env.join("Scripts/python.exe").is_file()});
+    }
+    if let (Some(path), Some(id)) = (external, selected) {
+        if let Some(engine) = catalog()[&id]["engine"].as_str() {
+            let weights = compatible(Path::new(&path), engine);
+            let env = runtime(&engine_dir(&base), engine, &device);
+            found[&id] = json!({"weights":weights,"ready":weights && env.join("speech-ready").is_file() && env.join("Scripts/python.exe").is_file()});
+        }
     }
     json!({"models":found,"folder":dir})
 }
@@ -128,7 +152,12 @@ pub fn execute(
     let env = runtime(root, engine, data["device"].as_str().unwrap_or("cpu"));
     let py = env.join("Scripts/python.exe");
     let uv = root.join("uv.exe");
-    let folder = base.join("models/speech").join(id);
+    let external = data["external"].as_str().filter(|s|!s.is_empty());
+    let folder = if let Some(path)=external {
+        let path=PathBuf::from(path);
+        if !compatible(&path,engine) { return Err("This folder does not contain compatible weights for the selected speech engine.".into()); }
+        path
+    } else { base.join("models/speech").join(id) };
     if data["op"] == "run" && !env.join("speech-ready").is_file() {
         return Err("Install the speech runtime first".into());
     }
@@ -191,6 +220,7 @@ Expand-Archive uv.zip -DestinationPath . -Force
     let mut input = data.clone();
     input["frontend"] = json!(frontend);
     input["modelInfo"] = m.clone();
+    input["external"] = json!(external.is_some());
     input["folder"] = json!(folder);
     input["runtimeDevice"] = json!(device(engine, data["device"].as_str().unwrap_or("cpu")));
     if data["op"] == "run" && m["kind"] == "asr" {
@@ -227,6 +257,21 @@ Expand-Archive uv.zip -DestinationPath . -Force
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn external_piper_folder_requires_matching_config() {
+        let folder=std::env::temp_dir().join(format!("beataura-piper-{}",std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let model=folder.join("test.onnx");
+        fs::write(&model,b"test").unwrap();
+        assert!(!compatible(&folder,"piper"));
+        fs::write(folder.join("test.onnx.json"),b"{}").unwrap();
+        assert!(compatible(&folder,"piper"));
+        assert!(!compatible(&folder,"whisper"));
+        fs::remove_file(folder.join("test.onnx.json")).unwrap();
+        fs::remove_file(model).unwrap();
+        fs::remove_dir(folder).unwrap();
+    }
 
     #[test]
     fn speech_catalog_and_worker_fit_windows() {

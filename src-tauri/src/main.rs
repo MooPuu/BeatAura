@@ -221,12 +221,15 @@ async fn run(
             fs::write(root.join("worker.py"), include_str!("../../engine/worker.py"))
                 .map_err(|e| e.to_string())?;
         }
+        let embedded = root.join("beataura-worker.py");
+        fs::write(&embedded, concat!(include_str!("../../engine/tools.py"), "\n", include_str!("../../engine/run.py")))
+            .map_err(|e| e.to_string())?;
         let mut proc = Command::new(if env.exists() {
             env
         } else {
             PathBuf::from("python.exe")
         })
-        .args(["-I", "-u", "-X", "utf8", "-c", concat!(include_str!("../../engine/tools.py"),"\n",include_str!("../../engine/run.py"))])
+        .args(["-I", "-u", "-X", "utf8"]).arg(&embedded)
         .current_dir(&root)
         .env("MUUSIC_MODELS",data_root.join("models"))
         .env("UV_NO_CACHE","1")
@@ -471,6 +474,16 @@ fn open_folder(path: String) -> Result<(), String> {
         .spawn()
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[tauri::command]
+async fn choose_model_weight() -> Result<Option<Value>, String> {
+    let Some(file)=rfd::AsyncFileDialog::new().add_filter("Model weights",&["safetensors"]).pick_file().await else { return Ok(None) };
+    let path=file.path();
+    let meta=fs::metadata(path).map_err(|e|e.to_string())?;
+    let name=path.file_name().and_then(|n|n.to_str()).ok_or("Invalid filename")?;
+    if !name.to_ascii_lowercase().ends_with(".safetensors") || !discovery::valid(path,meta.len()) { return Err("Choose a complete safetensors file.".into()); }
+    Ok(Some(json!({"name":name,"path":path,"size":meta.len()})))
 }
 
 #[tauri::command]
@@ -982,7 +995,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            speech::speech_status,speech::save_speech,
+            speech::speech_status,speech::save_speech,choose_model_weight,
             run,
             project,
             video::video_start,
@@ -1057,12 +1070,13 @@ mod tests {
         }
     }
     #[test]
-    fn embedded_worker_fits_windows_command() {
+    fn embedded_worker_contains_both_modules() {
         let src = concat!(
             include_str!("../../engine/tools.py"),
             "\n",
             include_str!("../../engine/run.py")
         );
-        assert!(src.encode_utf16().count() + src.matches('"').count() + 1024 < 32767);
+        assert!(src.contains("def generate()"));
+        assert!(src.contains("def local_llm("));
     }
 }

@@ -10,6 +10,9 @@ if "local_llm" not in globals() and "__file__" in globals():
     exec(P(__file__).with_name("tools.py").read_text(encoding="utf8"))
 catalog = json.loads(sys.stdin.readline())
 p = json.loads(sys.stdin.readline())
+for name,entry in (p.get("customWeights") or {}).items():
+    if name not in catalog and isinstance(entry,dict) and P(name).name==name and entry.get("category") in ("checkpoints","diffusion_models","text_encoders","vae"):
+        catalog[name]=entry
 library = P(p.get("library") or root / "library")
 library.mkdir(parents=True, exist_ok=True)
 
@@ -33,6 +36,20 @@ def runtime():
 
 def scan():
     found = {}
+    for name, entry in (p.get("customWeights") or {}).items():
+        if name not in catalog or not isinstance(entry,dict):continue
+        path=P(entry.get("path",""))
+        if path.name!=name:continue
+        try:
+            size=path.stat().st_size
+            if size!=entry.get("size") or size<16:continue
+            with path.open("rb") as stream:
+                length=int.from_bytes(stream.read(8),"little")
+                if not 2<length<min(size-8,100000000):continue
+                header=json.loads(stream.read(length))
+                if not isinstance(header,dict) or not any(isinstance(v,dict) and v.get("data_offsets",[0,0])[-1]==size-8-length for k,v in header.items() if k!="__metadata__"):continue
+            found[name]=str(path.absolute())
+        except (OSError,ValueError,TypeError,IndexError):pass
     roots = [
         models,
         *map(P, p.get("folders", [])),
@@ -326,7 +343,7 @@ def graph(x):
     duration = x["duration"]
     style = x["prompt"]
     neg = None
-    if names[0].startswith(("stable_audio_", "stable-audio-")):
+    if x["model"].startswith("Stable Audio"):
         model = node("CheckpointLoaderSimple", ckpt_name=names[0])
         vae = [model[0], 2]
         clip = node("CLIPLoader", clip_name=names[1], type="stable_audio", device="default")
@@ -337,7 +354,7 @@ def graph(x):
             latent = node("VAEEncodeAudio", audio=audio, vae=vae)
         else:
             latent = node("EmptyLatentAudio", seconds=duration, batch_size=1)
-    elif names[0].startswith("ace_music_v1"):
+    elif x["model"] == "ACE Music Flash":
         model = node("CheckpointLoaderSimple", ckpt_name=names[0])
         vae = [model[0], 2]
         pos = node("TextEncodeAceMusicFlash", clip=[model[0],1], caption=style,
@@ -380,7 +397,7 @@ def graph(x):
         )
         latent = node("EmptyYuE2LatentAudio", seconds=[pos[0], 1], batch_size=1)
     else:
-        aio=names[0]=="ace_step_1.5_turbo_aio.safetensors"
+        aio=x["model"]=="ACE-Step 1.5" and len(names)==1
         if aio:
             model=node("CheckpointLoaderSimple",ckpt_name=names[0])
             vae=[model[0],2]

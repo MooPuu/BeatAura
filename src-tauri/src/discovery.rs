@@ -23,7 +23,7 @@ fn drives() -> Vec<PathBuf> {
         .collect()
 }
 
-fn valid(path: &Path, size: u64) -> bool {
+pub(crate) fn valid(path: &Path, size: u64) -> bool {
     let Ok(m) = path.metadata() else { return false };
     if !m.is_file() || m.len() != size || m.file_attributes() & 0x401000 != 0 {
         return false;
@@ -150,6 +150,17 @@ pub fn initial(root: &Path, data: &Value) -> Value {
         );
     }
     let mut files = search(paths, false);
+    if let Some(custom)=data["customWeights"].as_object() {
+        for (name,entry) in custom {
+            if name.contains(['/', '\\', ':']) { continue; }
+            if let (Some(path),Some(size))=(entry["path"].as_str(),entry["size"].as_u64()) {
+                let path=Path::new(path);
+                if path.file_name().and_then(|n|n.to_str())==Some(name.as_str()) && valid(path,size) {
+                    files[name]=json!(path);
+                }
+            }
+        }
+    }
     if let Some(known) = data["known"].as_array() {
         let catalog: Value = serde_json::from_str(include_str!("../../src/catalog.json")).unwrap();
         for name in known.iter().filter_map(Value::as_str) {

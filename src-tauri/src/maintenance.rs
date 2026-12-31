@@ -99,6 +99,7 @@ fn clean(root: &Path, remove: bool, keep: &[PathBuf]) -> io::Result<u64> {
         "engine.zip",
         "ready",
         "worker.py",
+        "beataura-worker.py",
         "uv.exe",
         "uvx.exe",
         "uvw.exe",
@@ -215,6 +216,7 @@ mod tests {
             "env/Lib/__pycache__/test.pyc",
             "env/linked-models/settings.json",
             "worker.py",
+            "beataura-worker.py",
             "models/x.safetensors",
             "library/take.wav",
             "env/test.onnx",
@@ -239,10 +241,10 @@ mod tests {
         for (i, p) in files.iter().enumerate() {
             assert_eq!(p.exists(), !matches!(i, 1 | 2 | 6))
         }
-        assert_eq!(clean(&tmp, true, &keep).unwrap(), 6);
+        assert_eq!(clean(&tmp, true, &keep).unwrap(), 7);
         assert_eq!(clean(&tmp, true, &keep).unwrap(), 0);
         for (i, p) in files.iter().enumerate() {
-            assert_eq!(p.exists(), matches!(i,7|9..=12|14..=16), "{}", p.display())
+            assert_eq!(p.exists(), matches!(i,7|10..=13|15..=17), "{}", p.display())
         }
         for p in &files {
             if p.exists() {

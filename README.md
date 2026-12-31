@@ -8,6 +8,14 @@ Install with the Windows setup executable or MSI, or extract the portable ZIP an
 
 To build from source, install Node.js, Rust and the Windows prerequisites for Tauri 2. Run `npm install` followed by `npm run bundle`. The installers are produced in `src-tauri/target/release/bundle`.
 
+## BeatAura 0.4.3
+
+In Models & runtime, choose **Use compatible file** beside a music model component to attach your own safetensors weight. Choose the engine and component that match the file. The selected engine validates and loads the weight at generation time.
+
+In Speech, choose the matching engine and **Use existing model folder** to use local Piper, faster-whisper, Cohere or Qwen weights. BeatAura checks for the expected model files and installs the required runtime when needed. Model architectures need an implemented engine adapter.
+
+BeatAura code is released under the MIT License. Components and model weights have separate terms. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
 ## BeatAura 0.4.1
 
 The Speech catalog includes additional Arabic and multilingual voices. Tiny Voca has eight Arabic voices and automatic diacritization. Nabra offers INT4, INT8 and FP16 Arabic weights. Piper includes multiple voice sizes and languages.

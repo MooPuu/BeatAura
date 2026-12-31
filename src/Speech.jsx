@@ -73,14 +73,14 @@ export function Speech({state,setState,tracks,song,load,call,run,busy,say,vram,p
   const patch = values=>setState(prev=>({...prev,...values}))
   useEffect(()=>{
     let active = true
-    call("speech_status",{device}).then(data=>{
+    call("speech_status",{device,external:state.external||null,selected:id}).then(data=>{
       if(active){
         setInstalled(data.models)
         setFolder(data.folder)
       }
     }).catch(err=>{if(active)setError(String(err))})
     return ()=>{active=false}
-  },[device,scan,busy])
+  },[device,scan,busy,id,state.external])
   const ready = installed[id]?.ready
   const languageOptions = model.langs || (engine==="qtts"?qwen:asrLanguages[engine]||"").split(" ")
   const language = languageOptions.includes(state.language)?state.language:""
@@ -118,8 +118,8 @@ export function Speech({state,setState,tracks,song,load,call,run,busy,say,vram,p
   return <div className="speechStudio">
     <section>
       <div className="row"><h2>Speech</h2>
-        <button aria-pressed={isAsr} disabled={busy} onClick={()=>patch({kind:"asr",language:""})}><FileText/>Speech to text</button>
-        <button aria-pressed={!isAsr} disabled={busy} onClick={()=>patch({kind:"tts",language:""})}><Mic2/>Text to speech</button>
+        <button aria-pressed={isAsr} disabled={busy} onClick={()=>patch({kind:"asr",language:"",external:""})}><FileText/>Speech to text</button>
+        <button aria-pressed={!isAsr} disabled={busy} onClick={()=>patch({kind:"tts",language:"",external:""})}><Mic2/>Text to speech</button>
       </div>
       <article>
         <div className="row"><h3>{isAsr?"Audio source":"Script"}</h3>
@@ -146,7 +146,7 @@ export function Speech({state,setState,tracks,song,load,call,run,busy,say,vram,p
         <textarea rows={8} aria-label="Transcript" value={transcript.text} onChange={e=>patch({transcript:{...transcript,text:e.target.value}})}/>
         <div className="row">
           <button onClick={()=>navigator.clipboard.writeText(transcript.text).then(()=>say("Copied")).catch(e=>setError(String(e)))}>Copy</button>
-          <button onClick={()=>patch({text:transcript.text,kind:"tts",language:""})} disabled={busy||transcript.text.length>5000}>Send to TTS</button>
+          <button onClick={()=>patch({text:transcript.text,kind:"tts",language:"",external:""})} disabled={busy||transcript.text.length>5000}>Send to TTS</button>
           {["txt","json",...(rows.length?["srt","vtt"]:[])].map(f=><button key={f} onClick={()=>save(f)}>{f.toUpperCase()}</button>)}
         </div>
         {edited&&rows.length>0&&<small>Subtitle and timestamp exports use the original timed words. TXT uses your edits.</small>}
@@ -162,14 +162,20 @@ export function Speech({state,setState,tracks,song,load,call,run,busy,say,vram,p
     <aside>
       <h3>Speech model</h3>
       <input type="search" aria-label="Filter models" value={filter} placeholder="Filter by model or language" onChange={e=>setFilter(e.target.value)}/>
-      <Field label="Weight" value={id} options={options} set={key=>patch({[kind]:key,language:"",voiceId:0})}/>
+      <Field label="Weight" value={id} options={options} set={key=>patch({[kind]:key,language:"",voiceId:0,external:""})}/>
+      <div className="row">
+        <button disabled={busy} onClick={async()=>{try{const external=await call("folder");if(external)patch({external})}catch(e){setError(String(e))}}}><FolderOpen/>Use existing model folder</button>
+        {state.external&&<button disabled={busy} onClick={()=>patch({external:""})}>Use catalog weights</button>}
+      </div>
+      {state.external&&<small>{state.external}</small>}
+      {state.external&&!installed[id]?.weights&&<small className="warn">Folder is missing files required by this engine. Select the matching engine and a complete model folder.</small>}
       <small>{descriptions[engine]}</small><small>Detected {ram?ram+" GB RAM":"hardware pending"} · {profile?.tier||"Auto"} profile</small>
       {engine==="tiny"&&<small>38 packs covering 75 languages. Includes the WebAssembly runtime and voice activity detector.</small>}
       {engine==="qtts"&&id==="qtts-0.6B"&&<small>Choose 1.7B for delivery instructions.</small>}
       {gpu&&<Field label="Device" value={device} options={[["cpu","CPU · FP32"],["cuda","NVIDIA CUDA · BF16 / FP16"]]} set={device=>patch({device})}/>}
       {gpu&&<small>{vram?"Detected "+vram+" MB VRAM. ":""}Allow extra space for PyTorch and working memory. CPU inference may be slow.</small>}
       <div className="row">
-        {ready?<small>✓ Ready</small>:<button disabled={busy} onClick={()=>submit("install")}><Download/>{installed[id]?.weights?"Install runtime":"Download · "+size(model)}</button>}
+        {ready?<small>✓ Ready</small>:<button disabled={busy||!!state.external&&!installed[id]?.weights} onClick={()=>submit("install")}><Download/>{state.external?"Install runtime":installed[id]?.weights?"Install runtime":"Download · "+size(model)}</button>}
         <button title="Rescan speech models" disabled={busy} onClick={()=>rescan(scan+1)}><RefreshCw/></button>
         <button title="Open speech models folder" disabled={!folder} onClick={()=>call("open_folder",{path:folder}).catch(e=>setError(String(e)))}><FolderOpen/></button>
       </div>

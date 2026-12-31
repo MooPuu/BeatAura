@@ -190,8 +190,11 @@ def speak(model,folder,dest,p):
         return arabic_speech(model,folder,dest,p,text)
     if model["engine"]=="piper":
         from piper_tts import PiperVoice,SynthesisConfig
-        voice=next(folder.rglob("*.onnx"))
         custom=folder/"miro_ar.piper.json"
+        if custom.is_file():
+            voice=folder/"miro_ar.onnx"
+        else:
+            voice=next(path for path in folder.rglob("*.onnx") if Path(str(path)+".json").is_file())
         net=PiperVoice.load(str(voice),config_path=str(custom) if custom.is_file() else None)
         net.use_tashkeel=p.get("diacritics",True)
         speaker=int(p.get("voiceId",0)) if net.config.num_speakers>1 else None
@@ -265,9 +268,9 @@ def main(p):
     folder=Path(p["folder"])
     if p["op"]=="install":
         install(model["engine"],p["runtimeDevice"])
-        fetch(model,folder)
+        if not p.get("external"):fetch(model,folder)
         return {"installed":True}
-    for name,size,digest in model["files"]:
+    for name,size,digest in ([] if p.get("external") else model["files"]):
         path=folder/name
         if not path.is_file() or path.stat().st_size!=size or (name.endswith(".wasm") and not verify(path,size,digest)):
             raise ValueError("Missing or damaged model. Run Download again.")
