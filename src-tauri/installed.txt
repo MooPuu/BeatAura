@@ -1,0 +1,1 @@
+BeatAura Windows installation. Keep this marker beside the executable.

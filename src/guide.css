@@ -1,0 +1,78 @@
+.settingsLayout {
+  display:grid; grid-template-columns:184px minmax(0,1fr); gap:22px;
+  align-items:start;
+}
+.settingsMenu {
+  position:sticky; top:0; display:grid; gap:4px; padding:2px 12px 2px 0;
+  border-right:1px solid var(--edge);
+}
+.settingsMenu h2 {margin:0 0 14px 10px}
+.settingsMenu button {justify-content:flex-start; padding:11px; gap:10px}
+.settingsMenu button:not(.active), .guideChips button:not(.active) {
+  background:transparent; color:#bfc1ca; border-color:transparent;
+}
+.settingsMenu button:not(.active):hover, .guideChips button:not(.active):hover {background:#24252a;color:#fff}
+.settingsMenu button:nth-last-child(2) {margin-top:12px}
+.settingsPage {gap:12px; min-width:0}
+.settingsPage > .row:first-child {min-height:37px}
+.settingsPage article {padding:16px; gap:12px; border-radius:13px}
+.settingsPage .row, .quickLinks {flex-wrap:wrap}
+.settingsPage .file {padding:6px 0 10px}
+.settingsPage .file small {overflow-wrap:anywhere}
+.settingsPage .prefs {gap:18px; padding:12px 0;border-block:1px solid var(--edge)}
+.settingsPage .pref-row {justify-content:space-between}
+.settingsPage .engineConfirm .row {justify-content:flex-end}
+.settingsPage .resourceGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.settingsPage .maintenance .row {gap:8px}
+.settingsPage .meter-row .row small {margin-left:auto}
+.settingsPage :is(button,summary,input):focus-visible {outline:2px solid var(--a);outline-offset:2px}
+.modelStrip select {min-width:0}
+.file .row select[aria-label^="Weight"] {max-width:none;flex:1}
+.fxChoices button {white-space:normal;overflow-wrap:anywhere}
+.guideChips {display:flex;flex-wrap:wrap;gap:4px}
+.guideChips button {padding:7px 10px}
+.rigCard .row small, .modelCard .row small, .manualSearch small {margin:0}
+.rigCard .row button {margin-left:auto}
+.rigCard summary {color:var(--a)}
+.settingsPage :is(.manualTopics,.rigCard,.modelCard) p {font-size:13px;line-height:1.6;color:#c0c2ca}
+.guideGrid {display:grid;grid-template-columns:210px minmax(0,1fr);gap:12px;align-items:start}
+.modelList {display:grid; gap:5px; min-width:0}
+.modelList button {text-align:left;display:grid;justify-content:stretch;white-space:normal;gap:4px;padding:11px 12px}
+.modelList button small {margin:0}
+.modelList button span {font-size:11px;color:#c3c4cb}
+.modelList button.active span {color:var(--a)}
+.modelList button.active {border-color:var(--a)}
+.modelCard > b {border-top:1px solid var(--edge);padding-top:12px}
+.modelCard .guidePart {padding:12px;background:#131417;border-radius:10px}
+.guidePart > b {font-size:13px;color:#d1d3dc}
+.guidePart > div {padding-top:10px}
+.guidePart .row {flex-wrap:nowrap;align-items:flex-start;font-size:12px;justify-content:space-between}
+.guidePart .row span {overflow-wrap:anywhere}
+.guidePart .row b {flex:none; font-variant-numeric:tabular-nums}
+.guidePart svg {width:14px;height:14px;color:var(--a);margin-right:4px;vertical-align:middle}
+.guidePart p {margin-top:3px}
+.guidePart strong {display:inline;font-size:12px;color:var(--a);letter-spacing:0}
+.manualSearch {display:flex;align-items:center;gap:10px;padding:3px 13px;background:#151619;border:1px solid var(--edge);border-radius:10px}
+.manualSearch input {border:0;background:none;flex:1;padding-left:0}
+.manualSearch:focus-within {border-color:var(--a)}
+.manualTopics {display:grid;gap:7px}
+.manualTopics details {background:#1a1b1f;border:1px solid var(--edge);border-radius:10px;padding:0 16px}
+.manualTopics summary {font-size:14px;padding:13px 0;font-weight:500;color:inherit}
+.manualTopics details[open] summary {color:var(--a);border-bottom:1px solid var(--edge)}
+.manualTopics details[open] {padding-bottom:16px}
+.manualTopics details button {margin-top:14px}
+@media(max-width:1020px) {
+  .settingsLayout {grid-template-columns:158px minmax(0,1fr);gap:14px}
+  .settingsMenu button {padding:10px 7px;gap:7px}
+  .guideGrid {grid-template-columns:175px minmax(0,1fr)}
+  .settingsPage .prefs {grid-template-columns:1fr}
+}
+@media(max-width:790px) {
+  .settingsLayout,.guideGrid,.settingsPage .resourceGrid {grid-template-columns:1fr}
+  .settingsMenu {position:static;display:flex;flex-wrap:wrap;border:0}
+  .settingsMenu h2 {width:100%;margin:0 0 8px}
+  .settingsMenu button:nth-last-child(2) {margin-top:0}
+  .modelList {grid-template-columns:1fr 1fr}
+}
+.compactSpecs .file {display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:12px;font-size:13px}
+.compactSpecs .file small {margin:0;text-align:right}

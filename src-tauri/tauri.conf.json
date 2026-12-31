@@ -1,0 +1,40 @@
+{
+  "productName": "BeatAura",
+  "version": "0.4.2",
+  "identifier": "dev.muusic.studio",
+  "build": { "frontendDist": "../dist" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "BeatAura",
+        "width": 1320,
+        "height": 880,
+        "minWidth": 850,
+        "minHeight": 660
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "resources": ["installed.txt"],
+    "targets": ["msi", "nsis"],
+    "publisher": "BeatAura",
+    "copyright": "© 2026 BeatAura",
+    "category": "Music",
+    "shortDescription": "Local AI music generator",
+    "longDescription": "Generate music offline with local AI models.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "wix": { "template": "per-user.wxs" },
+      "nsis": { "installMode": "currentUser" }
+    }
+  }
+}

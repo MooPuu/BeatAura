@@ -1,0 +1,13 @@
+node_modules/
+dist/
+release/
+.research/
+src-tauri/target/
+src-tauri/gen/
+__pycache__/
+*.exe
+*.flac
+
+.speech-test/
+.verify-beat/
+.publish/
